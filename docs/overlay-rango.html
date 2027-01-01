@@ -26,15 +26,45 @@ body{background:transparent;font-family:'Lilita One',sans-serif;color:#fff;overf
 #barra i{flex:1;height:22px;border:3px solid #fff;border-radius:7px;box-shadow:inset 0 -6px 0 #0003,0 3px 0 #0006}
 #falta{font-size:21px;line-height:1;color:#ffd93d;text-shadow:0 3px 0 #0008}
 #falta[hidden]{display:none}
+
+/* ---- acabado extra ---- */
+#caja{border-color:transparent;gap:18px;padding-right:26px;
+  background:linear-gradient(135deg,#2c3f75,#151f45 55%,#0b1128) padding-box,linear-gradient(135deg,#fff,var(--c1) 25%,var(--c2) 55%,var(--c1) 80%,#fff) border-box;
+  box-shadow:inset 0 0 0 3px #0b1228,inset 0 0 28px -6px var(--c1),inset 0 -10px 0 #0005}
+#caja::before{left:-30px;top:-52px;width:240px;height:280px;opacity:.5}
+#fondo{position:absolute;inset:0;z-index:-1;overflow:hidden;
+  background:repeating-linear-gradient(115deg,transparent 0 26px,#ffffff08 26px 40px)}
+/* rayos giratorios detras del escudo */
+#fondo::before{content:"";position:absolute;left:-75px;top:-82px;width:340px;height:340px;border-radius:50%;
+  background:repeating-conic-gradient(var(--c1) 0 9deg,transparent 9deg 30deg);
+  -webkit-mask:radial-gradient(closest-side,#000 25%,transparent);mask:radial-gradient(closest-side,#000 25%,transparent);opacity:.4;animation:gira 24s linear infinite}
+@keyframes gira{to{rotate:360deg}}
+#fondo b{position:absolute;width:12px;height:12px;background:#fff;clip-path:polygon(50% 0,62% 38%,100% 50%,62% 62%,50% 100%,38% 62%,0 50%,38% 38%);animation:chispa 2.4s ease-in-out infinite;scale:0}
+#fondo b:nth-child(1){left:26px;top:30px}
+#fondo b:nth-child(2){left:152px;top:52px;animation-delay:.8s}
+#fondo b:nth-child(3){left:40px;top:136px;animation-delay:1.6s}
+@keyframes chispa{50%{scale:1.2;rotate:90deg}}
+#icono{width:144px;height:144px}
+#info{gap:9px}
+#etiqueta{font-size:15px;line-height:1;letter-spacing:5px;color:var(--c1);text-shadow:0 2px 0 #000a}
+#rango{position:relative;font-size:41px;box-shadow:inset 0 4px 0 #fff5,inset 0 -6px 0 #0003}
+#barra{gap:9px}
+#barra i{height:20px;border-color:#fffd}
+#barra i:not([style*="transparent"]){box-shadow:inset 0 6px 0 #fff6,inset 0 -5px 0 #0003,0 0 12px var(--c1);animation:late 1.6s ease-in-out infinite alternate}
+#barra i:nth-child(2){animation-delay:.2s!important}
+#barra i:nth-child(3){animation-delay:.4s!important}
+@keyframes late{to{filter:brightness(1.25)}}
+#falta{font-size:18px}
 </style>
 </head>
 <body>
 <div id="caja">
+  <div id="fondo"><b></b><b></b><b></b></div>
   <div id="icono">
     <img id="img" alt="" hidden>
     <svg id="escudo" viewBox="0 0 100 100"><path d="M50 5L90 20V50Q88 80 50 96Q12 80 10 50V20Z" stroke="#fff" stroke-width="5" stroke-linejoin="round"/></svg>
   </div>
-  <div id="info"><div id="rango"></div><div id="barra"><i></i><i></i><i></i></div><div id="falta"></div></div>
+  <div id="info"><div id="etiqueta">RANGO ACTUAL</div><div id="rango"></div><div id="barra"><i></i><i></i><i></i></div><div id="falta"></div></div>
 </div>
 <script>
 // El rango lo escribe actualizar_rango.py en rango.js
