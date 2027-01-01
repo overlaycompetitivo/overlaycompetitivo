@@ -28,6 +28,8 @@ with sync_playwright() as p:
             print("Rango actual:", datos["rango"], datos["nivel"])
         else:
             print("No he encontrado el rango; se queda el anterior.")
+            print("Titulo de la pagina:", pagina.title())
+            print("Texto que ve el script:", pagina.inner_text("body")[:2000])
             sys.exit(0)  # no hacemos fallar el workflow, simplemente no hay cambios
     except Exception as e:
         print("Error:", e)
