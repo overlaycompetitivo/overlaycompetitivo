@@ -7,16 +7,25 @@
 <style>
 *{margin:0;padding:0;box-sizing:border-box}
 body{background:transparent;font-family:'Lilita One',sans-serif;color:#fff;overflow:hidden}
-#caja{display:flex;gap:20px;align-items:center;width:600px;height:180px;padding:20px;background:#14203ae6;border:3px solid #fff5;border-radius:28px}
-#icono{width:128px;height:128px;flex:none;animation:flota 1.6s ease-in-out infinite alternate}
-#icono>*{width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 4px 8px #0008)}
+#caja{--c1:#d5deea;--c2:#8591a8;position:relative;isolation:isolate;display:flex;gap:22px;align-items:center;width:600px;height:180px;padding:0 30px 0 20px;overflow:hidden;
+  background:linear-gradient(135deg,#34487d,#172349 65%,#0f1833);border:4px solid var(--c1);border-radius:30px;box-shadow:inset 0 0 0 3px #0b1228,inset 0 -10px 0 #0005}
+/* brillo del color del rango detras del escudo */
+#caja::before{content:"";position:absolute;z-index:-1;left:-70px;top:-70px;width:320px;height:320px;background:radial-gradient(closest-side,var(--c1),transparent);opacity:.45}
+/* destello que cruza la tarjeta */
+#caja::after{content:"";position:absolute;top:-20px;bottom:-20px;left:-140px;width:70px;background:linear-gradient(90deg,transparent,#fff3,transparent);transform:skewX(-20deg);animation:destello 5s ease-in-out infinite}
+@keyframes destello{0%,65%{translate:0}100%{translate:900px}}
+#icono{width:136px;height:136px;flex:none;animation:flota 1.6s ease-in-out infinite alternate}
+#icono>*{width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 6px 6px #0009) drop-shadow(0 0 10px var(--c2))}
 #icono [hidden]{display:none}
-@keyframes flota{from{transform:translateY(5px) scale(.96)}to{transform:translateY(-5px) scale(1.04)}}
-#info{flex:1;display:grid;gap:16px}
-#rango{font-size:42px}
-#barra{display:flex;gap:8px}
-#barra i{flex:1;height:26px;border:3px solid #fff;border-radius:13px}
-#falta{font-size:22px;color:#ffd93d}
+@keyframes flota{from{transform:translateY(4px) scale(.97)}to{transform:translateY(-4px) scale(1.02)}}
+#info{flex:1;display:grid;gap:13px}
+#rango{font-size:40px;line-height:1;letter-spacing:1px;text-transform:uppercase;padding:9px 16px 11px;
+  background:linear-gradient(90deg,var(--c2),var(--c1));clip-path:polygon(0 0,100% 0,calc(100% - 20px) 50%,100% 100%,0 100%);
+  -webkit-text-stroke:6px #17224a;paint-order:stroke fill;text-shadow:0 4px 0 #17224a}
+#barra{display:flex;gap:8px;transform:skewX(-14deg);margin:0 6px}
+#barra i{flex:1;height:22px;border:3px solid #fff;border-radius:7px;box-shadow:inset 0 -6px 0 #0003,0 3px 0 #0006}
+#falta{font-size:21px;line-height:1;color:#ffd93d;text-shadow:0 3px 0 #0008}
+#falta[hidden]{display:none}
 </style>
 </head>
 <body>
@@ -46,6 +55,9 @@ function pintar(d){
     img.src=archivo;
   }
   escudo.style.fill = claro;
+  const caja = document.getElementById("caja");
+  caja.style.setProperty("--c1", claro);
+  caja.style.setProperty("--c2", (COLORES[d.rango] || COLORES.Madera)[1]);
   const nombre = (d.rango+" "+d.nivel).trim();
   document.getElementById("rango").textContent = nombre;
   const n = {I:1,II:2,III:3}[d.nivel] || 3; // sin nivel (Campeón): llena
