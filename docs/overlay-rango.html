@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Overlay de rango</title>
+<link href="https://fonts.googleapis.com/css2?family=Lilita+One&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:transparent;font-family:'Lilita One',sans-serif;color:#fff;overflow:hidden}
+#caja{display:flex;gap:20px;align-items:center;width:600px;height:180px;padding:20px;background:#14203ae6;border:3px solid #fff5;border-radius:28px}
+#icono{width:128px;height:128px;flex:none;animation:flota 1.6s ease-in-out infinite alternate}
+#icono>*{width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 4px 8px #0008)}
+#icono [hidden]{display:none}
+@keyframes flota{from{transform:translateY(5px) scale(.96)}to{transform:translateY(-5px) scale(1.04)}}
+#info{flex:1;display:grid;gap:16px}
+#rango{font-size:42px}
+#barra{display:flex;gap:8px}
+#barra i{flex:1;height:26px;border:3px solid #fff;border-radius:13px}
+#falta{font-size:22px;color:#ffd93d}
+</style>
+</head>
+<body>
+<div id="caja">
+  <div id="icono">
+    <img id="img" alt="" hidden>
+    <svg id="escudo" viewBox="0 0 100 100"><path d="M50 5L90 20V50Q88 80 50 96Q12 80 10 50V20Z" stroke="#fff" stroke-width="5" stroke-linejoin="round"/></svg>
+  </div>
+  <div id="info"><div id="rango"></div><div id="barra"><i></i><i></i><i></i></div><div id="falta"></div></div>
+</div>
+<script>
+// El rango lo escribe actualizar_rango.py en rango.js
+// Los RP son manuales: pon el rango al que corresponden
+const RP_DE = "Plata I";
+const RP = 0;
+const RP_SIGUIENTE = 0; // 0 = ocultar los RP
+
+const COLORES = {Madera:["#a9713f","#6e4524"],Bronce:["#e08a4a","#98501f"],Plata:["#d5deea","#8591a8"],Oro:["#ffd93d","#c88a12"],Platino:["#6ff0e0","#229b9b"],Maestro:["#c06bff","#6d2bb0"],"Campeón":["#ff5470","#a81c3c"]};
+let claro;
+function pintar(d){
+  claro = (COLORES[d.rango] || COLORES.Madera)[0];
+  const img = document.getElementById("img"), escudo = document.getElementById("escudo");
+  const archivo = "iconos-rango/"+d.rango.toLowerCase().replace("ó","o")+".png";
+  if(img.getAttribute("src")!==archivo){
+    img.onload=()=>{img.hidden=false;escudo.setAttribute("hidden","")};
+    img.onerror=()=>{img.hidden=true;escudo.removeAttribute("hidden")};
+    img.src=archivo;
+  }
+  escudo.style.fill = claro;
+  const nombre = (d.rango+" "+d.nivel).trim();
+  document.getElementById("rango").textContent = nombre;
+  const n = {I:1,II:2,III:3}[d.nivel] || 3; // sin nivel (Campeón): llena
+  document.querySelectorAll("#barra i").forEach((t,i)=>t.style.background = i<n ? claro : "transparent");
+  const hay = RP_SIGUIENTE>0 && nombre===RP_DE;
+  const falta = document.getElementById("falta");
+  falta.hidden = !hay;
+  if(hay) falta.textContent = "Faltan "+Math.max(0,RP_SIGUIENTE-RP)+" RP";
+}
+pintar({rango:"Plata",nivel:"I"});
+function leer(){
+  const s=document.createElement("script");
+  s.src="rango.js?"+Date.now();
+  s.onload=()=>{pintar(window.DATOS);s.remove()};
+  s.onerror=()=>s.remove();
+  document.head.appendChild(s);
+}
+leer(); setInterval(leer,30000);
+
+</script>
+</body>
+</html>
