@@ -17,7 +17,7 @@ import uvicorn
 from fastapi import FastAPI
 
 ANCHO, ALTO = 1280, 720
-UMBRAL = 0.90        # parecido mínimo (0 a 1)
+UMBRAL = 0.96        # parecido mínimo (0 a 1)
 CONFIRMACIONES = 3   # lecturas seguidas iguales antes de cambiar
 PLANTILLAS = Path(__file__).with_name("plantillas")
 ESTADO = Path(__file__).with_name("rango.json")
