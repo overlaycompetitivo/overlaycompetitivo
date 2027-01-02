@@ -1,10 +1,11 @@
 """Detecta tu rango de Stumble Guys en tu directo de Twitch y lo publica en una API.
 
-Instalar:  pip install streamlink opencv-python numpy fastapi uvicorn   (y tener ffmpeg)
+Instalar:  pip install streamlink opencv-python numpy rapidocr onnxruntime fastapi uvicorn   (y tener ffmpeg)
 Capturar:  python docs/rango_twitch.py romg20 capturar
 Arrancar:  python docs/rango_twitch.py romg20
 """
 import json
+import re
 import subprocess
 import sys
 import threading
@@ -15,11 +16,10 @@ import cv2
 import numpy as np
 import uvicorn
 from fastapi import FastAPI
+from rapidocr import RapidOCR
 
 ANCHO, ALTO = 1280, 720
-UMBRAL = 0.90        # parecido mínimo (0 a 1)
 CONFIRMACIONES = 3   # lecturas seguidas iguales antes de cambiar
-PLANTILLAS = Path(__file__).with_name("plantillas")
 ESTADO = Path(__file__).with_name("rango.json")
 OVERLAY = Path(__file__).with_name("rango.js")  # lo lee overlay-rango.html
 NOMBRES = {"madera": "Madera", "bronce": "Bronce", "plata": "Plata", "oro": "Oro",
@@ -64,30 +64,41 @@ def fotogramas(canal):
         ff.kill()
 
 
-def cargar_plantillas():
-    plantillas = {p.stem: cv2.imread(str(p)) for p in PLANTILLAS.glob("*.png")}
-    if any(n.partition("_")[0] not in NOMBRES for n in plantillas):
-        sys.exit("Nombra los recortes como plata_1.png, oro_3.png, campeon.png...")
-    if not plantillas:
-        sys.exit("No hay recortes en la carpeta 'plantillas'.")
-    return plantillas
+def contar_palos(zona):
+    """Cuenta los palitos del número (I, II, III) al final del nombre."""
+    blanco = (zona.min(axis=2) > 225).astype(np.uint8)
+    _, _, cajas, _ = cv2.connectedComponentsWithStats(blanco)
+    letras = sorted((x, w, h) for x, _, w, h, _ in cajas[1:] if h > 50 and w < 150)
+    palos = 0
+    for _, w, h in reversed(letras):
+        if w / h >= 0.55:  # ya es una letra ancha
+            break
+        palos += 1
+    return palos
 
 
-def detectar(imagen, plantillas):
-    mejor, nota = None, UMBRAL
-    for nombre, plantilla in plantillas.items():
-        puntos = cv2.matchTemplate(imagen, plantilla, cv2.TM_CCOEFF_NORMED).max()
-        if puntos >= nota:
-            mejor, nota = nombre, puntos
-    return mejor
+def detectar(imagen, lector):
+    """Lee el cartel del rango de la pantalla Competitivo."""
+    zona = cv2.resize(imagen[395:447, 240:440], None, fx=4, fy=4,
+                      interpolation=cv2.INTER_CUBIC)
+    textos = lector(zona).txts or ()
+    texto = (textos[0] if textos else "").upper().replace("Ó", "O").replace(" ", "")
+    hallado = re.fullmatch("(" + "|".join(NOMBRES).upper() + r")[I1L|]*", texto)
+    if not hallado:
+        return None
+    categoria = hallado.group(1).lower()
+    if categoria == "campeon":
+        return categoria
+    palos = contar_palos(zona)
+    return f"{categoria}_{palos}" if palos in (1, 2, 3) else None
 
 
 def vigilar(canal):
-    plantillas = cargar_plantillas()
+    lector = RapidOCR()
     candidato, veces = None, 0
     while True:
         for imagen in fotogramas(canal):
-            visto = detectar(imagen, plantillas)
+            visto = detectar(imagen, lector)
             veces = veces + 1 if visto == candidato else 1
             candidato = visto
             if visto and veces >= CONFIRMACIONES and visto != estado["rango"]:
@@ -100,7 +111,7 @@ def vigilar(canal):
 
 
 def capturar(canal):
-    """Guarda imágenes del directo para recortar las insignias."""
+    """Guarda imágenes del directo para comprobar qué ve el script."""
     carpeta = Path("capturas")
     carpeta.mkdir(exist_ok=True)
     for imagen in fotogramas(canal):
@@ -115,6 +126,5 @@ if __name__ == "__main__":
     if sys.argv[2:] == ["capturar"]:
         capturar(canal)
     else:
-        cargar_plantillas()
         threading.Thread(target=vigilar, args=(canal,), daemon=True).start()
         uvicorn.run(app, host="127.0.0.1", port=8000)
