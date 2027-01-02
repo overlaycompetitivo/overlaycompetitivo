@@ -93,7 +93,14 @@ def detectar(imagen, lector):
     return f"{categoria}_{palos}" if palos in (1, 2, 3) else None
 
 
-def vigilar(canal):
+def publicar():
+    """Sube el rango nuevo al repo para que GitHub Pages lo muestre."""
+    for orden in (["add", str(ESTADO), str(OVERLAY)], ["commit", "-m", "Actualizar rango"],
+                  ["pull", "--rebase"], ["push"]):
+        subprocess.run(["git", *orden], check=True)
+
+
+def vigilar(canal, en_github=False):
     lector = RapidOCR()
     candidato, veces = None, 0
     while True:
@@ -106,6 +113,10 @@ def vigilar(canal):
                 ESTADO.write_text(json.dumps(estado))
                 escribir_overlay(visto)
                 print("Nuevo rango:", visto)
+                if en_github:
+                    publicar()
+        if en_github:
+            return  # sin directo: la siguiente ejecución volverá a mirar
         print("Directo no disponible. Reintento en 60 s.")
         time.sleep(60)
 
@@ -125,6 +136,8 @@ if __name__ == "__main__":
     canal = sys.argv[1]
     if sys.argv[2:] == ["capturar"]:
         capturar(canal)
+    elif sys.argv[2:] == ["github"]:
+        vigilar(canal, en_github=True)
     else:
         threading.Thread(target=vigilar, args=(canal,), daemon=True).start()
         uvicorn.run(app, host="127.0.0.1", port=8000)
